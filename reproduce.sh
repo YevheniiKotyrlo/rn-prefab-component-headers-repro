@@ -21,7 +21,8 @@ if ! java_version="$(java -version 2>&1)"; then
     echo "step failed: java -version: ${java_version}"
     exit 2
 fi
-echo "${system}, node ${node_version}, ${java_version%%$'\n'*}"
+java_version="${java_version//$'\r'/}"
+echo "${system}, node ${node_version//$'\r'/}, ${java_version%%$'\n'*}"
 
 if ! install_output="$(cd "${app}" && yarn install --frozen-lockfile --non-interactive 2>&1)"; then
     printf '%s\n' "${install_output}"
