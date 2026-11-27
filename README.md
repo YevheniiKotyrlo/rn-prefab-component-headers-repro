@@ -2,78 +2,18 @@
 
 ![Build](https://github.com/YevheniiKotyrlo/rn-prefab-component-headers-repro/workflows/Pre%20Merge%20Checks/badge.svg)
 
-This is your new React Native Reproducer project.
+ReproducerApp on React Native `0.90.0-nightly-20261127-7a2d1d257` (`main` at 7a2d1d257), with one C++ file in the app's native library that includes the component descriptors of Switch, ProgressBar, SafeAreaView, Modal and VirtualView from the react-android AAR's prefab:
 
-# Reproducer TODO list
+- `ReproducerApp/android/app/build.gradle` points `externalNativeBuild` at `src/main/jni/CMakeLists.txt`.
+- `ReproducerApp/android/app/src/main/jni/CMakeLists.txt` is React Native's default app setup plus `components/ComponentDescriptorProviders.cpp`.
+- `ComponentDescriptorProviders.cpp` includes `react/renderer/componentregistry/ComponentDescriptorProvider.h` and `react/renderer/components/view/ViewComponentDescriptor.h`, which resolve, then `androidswitch/AndroidSwitchComponentDescriptor.h`, `progressbar/AndroidProgressBarComponentDescriptor.h`, `safeareaview/SafeAreaViewComponentDescriptor.h`, `modal/ModalHostViewComponentDescriptor.h` and `virtualview/VirtualViewComponentDescriptor.h`, which do not.
 
-- [x] 1. Create a new reproducer project.
-- [ ] 2. Git clone your repository locally.
-- [ ] 3. Edit the project to reproduce the failure you're seeing.
-- [ ] 4. Push your changes, so that Github Actions can run the CI.
-- [ ] 5. Make sure the repository is public and share the link with the issue you reported.
-
-# How to use this Reproducer
-
-This project has been created with `npx @react-native-community/cli init` and is a vanilla React Native app.
-
-> [!IMPORTANT]  
-> Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/set-up-your-environment) so that you have a working environment locally.
-
-## Step 1: Start the Metro Server
-
-First, you will need to start **Metro**, the JavaScript _bundler_ that ships _with_ React Native.
-
-To start Metro, run the following command from the _root_ of your React Native project:
+## Reproduce
 
 ```bash
-# using npm
-npm start
-
-# OR using Yarn
-yarn start
+./reproduce.sh
 ```
 
-## Step 2: Start your Application
+It runs `yarn install` and `./gradlew :app:externalNativeBuildDebug -PreactNativeArchitectures=arm64-v8a` in `ReproducerApp`, prints the compiler's error, the folders under `react/renderer/components` in the prefab include directory the build used and whether each of the five headers is there, and exits 1 while one of them is missing, 0 once the build succeeds, 2 when another step fails.
 
-Let Metro Bundler run in its _own_ terminal. Open a _new_ terminal from the _root_ of your React Native project. Run the following command to start your _Android_ or _iOS_ app:
-
-### For Android
-
-```bash
-# using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### For iOS
-
-First, make sure you install dependencies with:
-
-```bash
-cd ios && bundle install && bundle exec pod install
-```
-
-Then you can run the iOS app with:
-
-```bash
-# using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up _correctly_, you should see your new app running in your _Android Emulator_ or _iOS Simulator_ shortly provided you have set up your emulator/simulator correctly.
-
-This is one way to run your app — you can also run it directly from within Android Studio and Xcode respectively.
-
-## Step 3: Modifying your App
-
-Now that you have successfully run the app, let's modify it.
-
-1. Open `App.tsx` in your text editor of choice and edit some lines.
-2. For **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Developer Menu** (<kbd>Ctrl</kbd> + <kbd>M</kbd> (on Window and Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (on macOS)) to see your changes!
-
-   For **iOS**: Hit <kbd>Cmd ⌘</kbd> + <kbd>R</kbd> in your iOS Simulator to reload the app and see your changes!
+Expected: every include resolves, as the view, image, scrollview, text and textinput headers do. Seen: `fatal error: 'react/renderer/components/androidswitch/AndroidSwitchComponentDescriptor.h' file not found`, and none of the five headers in the prefab.
